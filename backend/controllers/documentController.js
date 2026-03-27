@@ -98,8 +98,7 @@ export const getUserDocument = async (req, res, next) => {
                 $lookup:{
                     from: 'Quize',
                     localField: '_id',
-                    foreignField: 'documentid',
-                    as: 'quizeSets+*
+                    foreignField: 'documentid'
                 }
             }
         ])
