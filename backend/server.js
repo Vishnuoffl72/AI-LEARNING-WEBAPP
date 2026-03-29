@@ -32,7 +32,7 @@ app.use(express.urlencoded({extended: true}));
 app.use('/uploads', express.static(path.join(__dirname,'uploads')));
 
 app.use('/api/auth', authRoutes);
-app.use('/api/documents', documentRoutes)
+app.use('/api/documents', documentRoutes);
 
 app.use((req,res)=>{
     return res.status(404).json({

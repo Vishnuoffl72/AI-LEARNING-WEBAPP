@@ -79,12 +79,12 @@ const processPdf = async (documentId, filePath ) =>{
 
 /// Get all documents belongs to user
 /// Get
-/// 
+/// api/documents/associatedDocuments
 export const getUserDocument = async (req, res, next) => {
     try {
         const document = await Document.aggregate([
             {
-                $match : { userid: new mongoose.Schema.Types.ObjectId(req.user._id)}
+                $match : { userid: new mongoose.Types.ObjectId(req.user._id)}
             },
             {
                 $lookup:{
@@ -98,11 +98,97 @@ export const getUserDocument = async (req, res, next) => {
                 $lookup:{
                     from: 'Quize',
                     localField: '_id',
-                    foreignField: 'documentid'
+                    foreignField: 'documentid',
+                    as: "quizesets"
                 }
+            },
+            {
+                $addFields:{
+                    flashCardSize: { $size: "$flashCardSets"},
+                    quizeSize: { $size: "$quizesets"}
+                }
+            },
+            {
+                $project:{
+                    extractedtext: 0,
+                    chunks: 0,
+                    flashCardSets: 0,
+                    quizesets: 0
+                }
+            },
+            {
+                $sort: { uploaddate: -1}
             }
-        ])
+        ]);
+
+        res.status(200).json({
+            success: true,
+            documentCount: document.length,
+            data: document
+        })
     } catch (error) {
-        
+        console.error("error from get user documents", error.message);
+        next(error);
+    }
+}
+
+/// Get document by id of associated user
+/// Get
+/// api/documents/document/:id
+export const getDocument = async (req, res, next) =>{
+    try {
+        const document = await Document.findOne({
+            _id : req.params.id,
+            userid: req.user._id
+        })
+
+        if(!document){
+            return res.status(401).json({
+                success: false,
+                message: "document not found",
+                statusCode: 401
+            })
+        }
+
+        //Later code to get associated flashcards and quizes
+
+        res.status(200).json({
+            success: true,
+            data: document,
+        });
+    } catch (error) {
+        console.error("error in get particular document", error.message);
+        next();
+    }
+}
+
+/// Delete document by id
+/// delete
+/// api/documents/document/:id
+export const deleteDocument = async (req, res, next) => {
+    try {
+        const document = await Document.findOne({
+            _id: req.params.id,
+            userid: req.user._id
+        });
+
+        if(!document){
+            return res.status(401).json({
+                success: false,
+                message: "document not found",
+                statusCode: 401
+            })
+        };
+
+        await fs.unlink(document.filepath).catch(() => {});
+        await document.deleteOne();
+
+        res.status(200).json({
+            success: true,
+            message: "document deleted successfully"
+        })
+    } catch (error) {
+        console.error("erro in delete document", error.message);
+        next();
     }
 }
